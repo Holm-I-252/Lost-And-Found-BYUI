@@ -276,10 +276,26 @@
         img.alt = alt;
         img.loading = 'lazy';
         img.decoding = 'async';
-        img.addEventListener('load', () => container.classList.add('has-photo'));
+        // The details window reuses one container: a photo that loads after the window has
+        // moved on to another item must not mark that item as having a photo.
+        img.addEventListener('load', () => {
+            if (img.parentNode === container) container.classList.add('has-photo');
+        });
         img.addEventListener('error', () => img.remove());
         img.src = src;
         container.prepend(img);
+    }
+
+    // No photo was added: show an example of that kind of item, clearly labelled as one.
+    // The picture is generic, so screen readers skip it; the details window says it in words.
+    function addExample(container, report) {
+        addPhoto(container, report.examplePhoto, '');
+        container.classList.add('is-example');
+        const note = document.createElement('span');
+        note.className = 'photo-note';
+        note.setAttribute('aria-hidden', 'true');
+        note.textContent = 'Example photo';
+        container.append(note);
     }
 
     function placeLabel(report) {
@@ -310,7 +326,9 @@
             </div>`;
         const media = card.querySelector('.item-card__media');
         card.querySelector('.item-card__emoji').textContent = report.emoji;
-        if (report.image) addPhoto(media, report.image, report.item);
+        // The card's title already names the item, so the photo adds nothing for screen readers.
+        if (report.image) addPhoto(media, report.image, '');
+        else if (report.examplePhoto) addExample(media, report);
         card.querySelector('.item-card__badges').append(...badgesFor(report));
         card.querySelector('.item-card__title').textContent = report.item;
         card.querySelector('.item-card__desc').textContent = report.description || 'No description yet.';
@@ -397,10 +415,11 @@
         d.style.setProperty('--hue', String(report.category.hue));
 
         const media = d.querySelector('.item-dialog__media');
-        media.querySelectorAll('img').forEach(img => img.remove());
-        media.classList.remove('has-photo');
+        media.querySelectorAll('img, .photo-note').forEach(el => el.remove());
+        media.classList.remove('has-photo', 'is-example');
         d.querySelector('.item-dialog__emoji').textContent = report.emoji;
         if (report.image) addPhoto(media, report.image, report.item);
+        else if (report.examplePhoto) addExample(media, report);
 
         d.querySelector('.item-dialog__badges').replaceChildren(...badgesFor(report), badge(report.category.label, 'badge--category'));
         d.querySelector('h2').textContent = report.item;
@@ -441,14 +460,19 @@
         copyButton.addEventListener('click', () => copyLink(report));
         actions.append(copyButton);
 
-        d.querySelector('.item-dialog__note').textContent = report.sample
+        const note = report.sample
             ? 'This is a sample item that shows how the board works.'
             : report.mine
             ? 'You posted this from this device. It was also sent to the FoundIt team.'
             : lost
             ? 'Seen it somewhere? Report it as found and tell us where it is now.'
             : 'Think it’s yours? Be ready to describe a detail that isn’t listed here.';
+        d.querySelector('.item-dialog__note').textContent = report.examplePhoto
+            ? `No photo was added to this report, so the picture is just an example. ${note}`
+            : note;
 
+        // A page transition still running would draw the header above the dialog's backdrop.
+        if (document.activeViewTransition) document.activeViewTransition.skipTransition();
         if (!d.open) d.showModal();
         document.documentElement.classList.add('dialog-open');
     }

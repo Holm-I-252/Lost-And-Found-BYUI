@@ -887,8 +887,8 @@ ul {
 /* ---------- Badges ---------- */
 
 .badge {
-  display: inline-flex;
-  align-items: center;
+  /* inline-block, not flex: text-overflow only adds the "…" on block boxes */
+  display: inline-block;
   max-width: 180px;
   padding: 4px 10px;
   border-radius: 999px;
@@ -1013,6 +1013,43 @@ ul {
 
 .has-photo .item-card__emoji {
   opacity: 0;
+}
+
+/* Reports without their own photo show an example picture with this label on it. */
+.photo-note {
+  display: none;
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 1;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(4, 18, 28, 0.66);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.has-photo > .photo-note {
+  display: block;
+}
+
+/* Example photos are grey, so they never claim a colour the real item may not have. */
+.is-example img {
+  filter: grayscale(1) contrast(1.05);
+}
+
+@media (max-width: 600px) {
+  .item-card .photo-note {
+    left: 6px;
+    bottom: 6px;
+    padding: 2px 7px;
+    font-size: 10px;
+  }
 }
 
 .item-card:hover .item-card__emoji {
@@ -2223,6 +2260,11 @@ select.input {
 
 [data-theme="dark"] .badge--mine {
   color: var(--sky);
+}
+
+/* On a card the badge sits over the photo: a solid backing keeps it readable on light pictures. */
+[data-theme="dark"] .item-card .badge--mine {
+  background: var(--surface-2);
 }
 
 @media (max-width: 600px) {

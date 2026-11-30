@@ -138,6 +138,60 @@
         [['purse', 'tote'], '👜']
     ];
 
+    // Reports without a photo show a labelled example photo of that kind of item, chosen
+    // from the item name only. Only kinds that look much alike get one; an empty photo
+    // means "keep the emoji". Photo credits: assets/img/CREDITS.md.
+    const EXAMPLE_PHOTOS = [
+        [['airpods', 'airpod', 'earbuds'], 'examples/earbuds.jpg'],
+        [['calculator', 'ti-84', 'ti-83', 'ti-89'], 'samples/calculator.jpg'],
+        [['laptop', 'macbook', 'chromebook'], 'examples/laptop.jpg'],
+        [['phone', 'iphone', 'android', 'smartphone', 'cellphone'], 'examples/phone.jpg'],
+        [['key', 'keys', 'keychain', 'fob'], 'examples/keys.jpg'],
+        [['wallet'], 'examples/wallet.jpg'],
+        [['id', 'license', 'card'], 'samples/student-id.jpg'],
+        [['backpack'], 'examples/backpack.jpg'],
+        [['bottle', 'hydro flask', 'hydroflask', 'flask', 'tumbler', 'stanley', 'owala', 'yeti'], 'examples/bottle.jpg'],
+        [['jacket', 'coat'], 'examples/jacket.jpg'],
+        [['beanie'], 'samples/beanie.jpg'],
+        [['cap'], 'examples/cap.jpg'],
+        [['hat', 'hats'], 'hat'],
+        [['sunglasses'], 'examples/sunglasses.jpg'],
+        [['ring'], 'examples/ring.jpg'],
+        [['umbrella'], 'examples/umbrella.jpg'],
+        [['book', 'books', 'textbook'], 'examples/books.jpg'],
+        // Accessories named after a device ("phone charger", "laptop bag") keep their emoji.
+        [['charger', 'cable', 'cord', 'adapter', 'cover', 'sleeve', 'holder', 'strap', 'stand', 'bag', 'pouch'], '']
+    ];
+
+    // "Hat" alone says too little for one photo, so the name or description picks the kind.
+    const HAT_PHOTOS = [
+        [['cowboy', 'stetson'], 'examples/cowboy-hat.jpg'],
+        [['beanie', 'knit'], 'samples/beanie.jpg'],
+        [['cap', 'baseball'], 'examples/cap.jpg']
+    ];
+
+    // The keyword that comes last in the name wins, since it is usually the thing itself:
+    // "laptop bag" is a bag, "key card" is a card. Words after "with", "in" or "and" don't count.
+    function lastKeyword(text, table) {
+        let photo = null;
+        let at = -1;
+        table.forEach(([keys, value]) => keys.forEach(key => {
+            const index = text.lastIndexOf(' ' + key + ' ');
+            if (index > at) {
+                at = index;
+                photo = value;
+            }
+        }));
+        return photo;
+    }
+
+    function examplePhoto(item, description) {
+        const name = words(String(item || '').split(/\s(?:with|in|on|and|&)\s|[,(]/i)[0]);
+        let photo = lastKeyword(name, EXAMPLE_PHOTOS);
+        if (photo === 'hat') photo = lastKeyword(name, HAT_PHOTOS) || lastKeyword(words(description), HAT_PHOTOS);
+        return photo ? `assets/img/${photo}` : '';
+    }
+
     function itemEmoji(item) {
         const text = words(item);
         const match = ITEM_EMOJI.find(([keys]) => keys.some(key => text.includes(' ' + key + ' ')));
@@ -212,6 +266,7 @@
         report.id = (report.sample ? 's' : report.type[0]) + hash([fields.idSeed || '', report.item, report.location].join('|'));
         report.category = detectCategory(report.item, report.description);
         report.emoji = itemEmoji(report.item) || report.category.emoji;
+        report.examplePhoto = report.image ? '' : examplePhoto(report.item, report.description);
         report.building = findBuilding(report.location);
         report.resolved = /return|claim|picked|reunit|resolved|closed|found/i.test(report.status);
         // When it was lost / found, falling back to when it was reported.
@@ -367,13 +422,13 @@
         { type: 'lost', item: 'Car keys', description: 'Car key fob and a silver house key on a blue BYU-Idaho lanyard.', location: 'McKay Library, 2nd floor', daysAgo: 1, image: 'assets/img/samples/keys.jpg' },
         { type: 'found', item: 'Black backpack', description: 'Black backpack with a blue Y patch on the front pocket.', location: 'Manwaring Center food court', daysAgo: 2, image: 'assets/img/samples/backpack.jpg', extras: [{ label: 'Where is the item now?', value: 'I still have it' }] },
         { type: 'found', item: 'Brown leather wallet', description: 'Tan bifold wallet with a snap tab. No cash inside.', location: 'STC, 1st floor', daysAgo: 3, image: 'assets/img/samples/wallet.jpg', extras: [{ label: 'Where is the item now?', value: 'Turned in to a front desk' }] },
-        { type: 'lost', item: 'AirPods Pro case', description: 'White case with a small gold star sticker on the back.', location: 'Hart Building, weight room', daysAgo: 4 },
-        { type: 'lost', item: 'Hydro Flask', description: '32 oz, sage green, covered in national park stickers.', location: 'Romney Building', daysAgo: 6 },
-        { type: 'found', item: 'Black beanie', description: 'Knit beanie with a small pom-pom, left on a bench.', location: 'Outside the Spori Building', daysAgo: 8 },
-        { type: 'lost', item: 'Student ID card', description: 'Student ID in a clear sleeve with a bus pass.', location: 'I-Center', daysAgo: 9 },
-        { type: 'found', item: 'TI-84 calculator', description: 'Graphing calculator, initials scratched on the back.', location: 'Smith Building, 2nd floor', daysAgo: 12 },
-        { type: 'lost', item: 'Silver ring', description: 'Thin silver band with a small engraving inside.', location: 'Taylor Building', daysAgo: 15, status: 'Returned to owner' },
-        { type: 'found', item: 'Umbrella', description: 'Large black umbrella with a wooden handle.', location: 'Kimball Building entrance', daysAgo: 21 }
+        { type: 'lost', item: 'AirPods Pro case', description: 'White case with a small gold star sticker on the back.', location: 'Hart Building, weight room', daysAgo: 4, image: 'assets/img/samples/airpods.jpg' },
+        { type: 'lost', item: 'Hydro Flask', description: '32 oz, bright green, with a black loop cap.', location: 'Romney Building', daysAgo: 6, image: 'assets/img/samples/hydro-flask.jpg' },
+        { type: 'found', item: 'Charcoal beanie', description: 'Dark gray knit beanie with a square black “705” patch, left on a bench.', location: 'Outside the Spori Building', daysAgo: 8, image: 'assets/img/samples/beanie.jpg' },
+        { type: 'lost', item: 'Student ID card', description: 'White student ID card, name and photo on the other side.', location: 'I-Center', daysAgo: 9, image: 'assets/img/samples/student-id.jpg' },
+        { type: 'found', item: 'Graphing calculator', description: 'TI-83 Plus, initials scratched on the back.', location: 'Smith Building, 2nd floor', daysAgo: 12, image: 'assets/img/samples/calculator.jpg' },
+        { type: 'lost', item: 'Silver ring', description: 'Thin hammered silver band, worn with a second, brushed one.', location: 'Taylor Building', daysAgo: 15, status: 'Returned to owner', image: 'assets/img/samples/ring.jpg' },
+        { type: 'found', item: 'Umbrella', description: 'Black umbrella, left open on the path by the entrance.', location: 'Kimball Building entrance', daysAgo: 21, image: 'assets/img/samples/umbrella.jpg' }
     ];
 
     function sampleReports() {

@@ -174,6 +174,7 @@
         });
         frame.replaceChildren(box);
         box.querySelector('h3').focus();
+        if (FoundIt.celebrate) FoundIt.celebrate(box);
     }
 
     function buildSiteForm(frame, type) {

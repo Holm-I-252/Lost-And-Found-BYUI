@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="assets/css/foundit.css">
+  <link rel="stylesheet" href="assets/css/motion.css">
   <script>
     // Pick the saved (or system) colour theme before the page paints.
     (function () {
@@ -19,6 +20,13 @@
       root.classList.add('js');
       try { saved = localStorage.getItem('foundit-theme'); } catch (e) {}
       root.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      // First visit in this browser session: play the opening intro (motion.css).
+      try {
+        if (!sessionStorage.getItem('foundit-intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          sessionStorage.setItem('foundit-intro', '1');
+          root.classList.add('intro-on');
+        }
+      } catch (e) {}
     })();
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
@@ -26,10 +34,23 @@
   <script src="assets/js/buildings.js" defer></script>
   <script src="assets/js/data.js" defer></script>
   <script src="assets/js/site.js" defer></script>
+  <script src="assets/js/motion.js" defer></script>
   <script src="assets/js/map.js" defer></script>
   <script src="assets/js/home.js" defer></script>
 </head>
 <body>
+  <div class="intro" aria-hidden="true">
+    <div class="intro__stage">
+      <span class="intro__word">Found<span>It</span></span>
+      <svg class="intro__lens" viewBox="0 0 40 40">
+        <circle class="intro__ring" cx="17" cy="17" r="11.5"/>
+        <path class="intro__check" d="m11.8 17.4 3.6 3.6 7-7.4"/>
+        <path class="intro__handle" d="m26 26 8.5 8.5"/>
+      </svg>
+      <span class="intro__ping"></span>
+    </div>
+  </div>
+
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
@@ -73,7 +94,7 @@
 
     <div class="container hero__inner">
       <span class="eyebrow" data-reveal><span class="live-dot"></span><span id="liveLine">Live board for BYU-Idaho students</span></span>
-      <h1 id="hero-title" data-reveal style="--i:1">Lost it? <span class="shine">Let’s find it.</span></h1>
+      <h1 id="hero-title"><span class="hw">Lost</span> <span class="hw" style="--w:1">it?</span> <span class="hw shine" style="--w:2">Let’s</span> <span class="hw shine" style="--w:3">find</span> <span class="hw shine" style="--w:4">it.</span></h1>
       <p class="hero__lead" data-reveal style="--i:2">FoundIt connects people who lost something on campus with the people who found it. Search the board, report an item, and help it get home.</p>
 
       <form class="hero-search" id="heroSearch" action="items.html" method="get" role="search" data-reveal style="--i:3">
